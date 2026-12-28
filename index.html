@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мама, я тебя люблю!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            background: #000;
+        }
+
+        body {
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+            position: relative;
+        }
+
+        .bg-gradient {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 20%, #4a2a00 0%, #1a0f00 45%, #000000 100%);
+            animation: bgPulse 8s ease-in-out infinite;
+            z-index: 0;
+        }
+        @keyframes bgPulse {
+            0%, 100% { filter: brightness(1) saturate(1); }
+            50% { filter: brightness(1.2) saturate(1.3); }
+        }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            box-shadow: inset 0 0 180px rgba(255, 180, 80, 0.35);
+            animation: vignettePulse 6s ease-in-out infinite;
+        }
+        @keyframes vignettePulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .bg-particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+        .bg-particles span {
+            position: absolute;
+            display: block;
+            animation: floatUp linear infinite;
+            bottom: -10%;
+            will-change: transform, opacity;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        #envelopeScreen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        #envelopeScreen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .envelope-wrap { perspective: 800px; }
+
+        .envelope {
+            position: relative;
+            width: 240px;
+            height: 160px;
+            background: linear-gradient(135deg, #ff9a56, #ff5c7a);
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow:
+                0 0 50px rgba(255, 140, 80, 0.6),
+                0 0 120px rgba(255, 140, 80, 0.35),
+                inset 0 0 25px rgba(255, 255, 255, 0.15);
+            animation: envelopeFloat 3s ease-in-out infinite;
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+            overflow: hidden;
+        }
+        .envelope:hover {
+            transform: scale(1.06);
+            box-shadow:
+                0 0 80px rgba(255, 140, 80, 0.9),
+                0 0 180px rgba(255, 140, 80, 0.55);
+        }
+        .envelope:active { transform: scale(0.97); }
+
+        @keyframes envelopeFloat {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(-12px) rotate(1deg); }
+        }
+
+        .envelope::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #ffb347, #ff7a59);
+            clip-path: polygon(0 0, 50% 52%, 100% 0);
+            transition: transform 0.7s ease;
+            transform-origin: top;
+            z-index: 2;
+        }
+        .envelope.open::before { transform: rotateX(180deg); }
+
+        .envelope-heart {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 54px;
+            color: #fff;
+            text-shadow: 0 0 15px #ff9a00, 0 0 35px #ff5c00, 0 0 60px #ff5c00;
+            z-index: 3;
+            animation: heartBeat 1.1s infinite;
+        }
+        .envelope.open .envelope-heart {
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        @keyframes heartBeat {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            25% { transform: translate(-50%, -50%) scale(1.18); }
+            40% { transform: translate(-50%, -50%) scale(0.98); }
+        }
+
+        .envelope-hint {
+            margin-top: 35px;
+            font-size: 16px;
+            color: #ffd6a0;
+            letter-spacing: 2px;
+            animation: hintBlink 2s infinite;
+            text-shadow: 0 0 12px rgba(255, 140, 80, 0.7);
+        }
+        @keyframes hintBlink {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+
+        #mainContent {
+            position: relative;
+            z-index: 10;
+            max-width: 640px;
+            width: 92%;
+            margin: 30px auto;
+            text-align: center;
+            padding: 45px 25px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(30px) saturate(160%);
+            -webkit-backdrop-filter: blur(30px) saturate(160%);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 180, 80, 0.2);
+            box-shadow:
+                0 0 80px rgba(255, 140, 80, 0.2),
+                inset 0 0 50px rgba(255, 255, 255, 0.03),
+                0 10px 40px rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease 0.2s, visibility 1s ease 0.2s;
+        }
+        #mainContent.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .glass-inner {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 22px;
+            border: 1px solid rgba(255, 180, 80, 0.12);
+            padding: 25px 20px;
+            margin: 20px 0;
+            box-shadow: inset 0 0 30px rgba(255, 255, 255, 0.02);
+        }
+
+        h1 {
+            font-size: 42px;
+            color: #ffb347;
+            text-shadow: 0 0 20px #ff8c00, 0 0 50px #ff5c00, 0 0 90px #ff5c00;
+            margin-bottom: 8px;
+            letter-spacing: 3px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .heart-icon {
+            font-size: 46px;
+            color: #ff7a59;
+            text-shadow: 0 0 20px #ff7a59, 0 0 50px #ff3b00;
+            animation: beat 1.2s infinite;
+            display: block;
+            margin-bottom: 5px;
+        }
+        @keyframes beat {
+            0%, 100% { transform: scale(1); }
+            30% { transform: scale(1.22); }
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: #ffd6a0;
+            margin-bottom: 25px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        .typing-text {
+            font-size: 16px;
+            line-height: 1.9;
+            color: #fff0e0;
+            text-align: left;
+            padding: 0 8px;
+            min-height: 200px;
+            white-space: pre-wrap;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: #ffb347;
+            margin-left: 3px;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .signature {
+            font-size: 20px;
+            color: #ffb347;
+            margin-top: 25px;
+            font-style: italic;
+            text-shadow: 0 0 12px rgba(255, 179, 71, 0.6);
+        }
+
+        .question-block {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 180, 80, 0.15);
+        }
+        .question-text {
+            font-size: 18px;
+            color: #ffd6a0;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .question-sub {
+            font-size: 15px;
+            color: #fff0e0;
+            margin-bottom: 8px;
+        }
+        .question-hint {
+            font-size: 14px;
+            color: #ffb347;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+        .answer-input {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 180, 80, 0.3);
+            border-radius: 15px;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        .answer-input:focus {
+            border-color: #ffb347;
+            box-shadow: 0 0 20px rgba(255, 179, 71, 0.4);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .answer-btn {
+            padding: 12px 30px;
+            background: linear-gradient(90deg, #ff8c00, #ff5c7a);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.4);
+            transition: all 0.3s;
+        }
+        .answer-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(255, 140, 0, 0.7);
+        }
+        .answer-btn:active { transform: scale(0.95); }
+
+        .reward-message {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 140, 0, 0.1);
+            border: 1px solid rgba(255, 140, 0, 0.3);
+            border-radius: 16px;
+            color: #ffd6a0;
+            font-style: italic;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .buttons {
+            display: none;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 30px;
+            animation: fadeIn 1s ease;
+        }
+        .buttons.show { display: flex; }
+
+        .btn {
+            padding: 13px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #fff;
+            border: 1px solid rgba(255, 180, 80, 0.25);
+            border-radius: 30px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.2);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover {
+            transform: translateY(-2px) scale(1.06);
+            box-shadow: 0 0 35px rgba(255, 140, 0, 0.6);
+            border-color: #ffb347;
+            background: rgba(255, 140, 0, 0.12);
+        }
+        .btn:active { transform: scale(0.95); }
+
+        .secret-message {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 140, 0, 0.08);
+            border: 1px solid rgba(255, 140, 0, 0.3);
+            border-radius: 16px;
+            color: #ffd6a0;
+            font-style: italic;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            will-change: transform, opacity;
+            animation: particleFall linear forwards;
+        }
+        @keyframes particleFall {
+            0% { transform: translateY(0) rotate(0deg) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(115vh) rotate(720deg) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-gradient"></div>
+    <div class="vignette"></div>
+    <div class="bg-particles" id="bgParticles"></div>
+
+    <div id="envelopeScreen">
+        <div class="envelope-wrap">
+            <div class="envelope" id="envelope" onclick="openEnvelope()">
+                <div class="envelope-heart">♥</div>
+            </div>
+        </div>
+        <div class="envelope-hint">Нажми на конверт, чтобы открыть</div>
+    </div>
+
+    <div id="mainContent">
+        <span class="heart-icon">♥</span>
+        <h1>Мама, я тебя люблю!</h1>
+        <div class="subtitle">самая лучшая</div>
+
+        <div class="glass-inner">
+            <div class="typing-text" id="typingText"></div>
+        </div>
+
+        <div class="question-block">
+            <div class="question-text">✨ Вопрос к тебе:</div>
+            <div class="question-sub">Ты меня всё ещё любишь, даже когда я косячу?</div>
+            <div class="question-hint">Напиши свой ответ одним словом (да / нет / не знаю)</div>
+            <input type="text" id="userAnswer" class="answer-input" placeholder="Напиши ответ...">
+            <button class="answer-btn" onclick="checkAnswer()">Ответить ♥</button>
+            <div id="rewardMessage" class="reward-message"></div>
+        </div>
+
+        <div class="signature">- твой сын Дима</div>
+
+        <div class="buttons" id="buttonsBlock">
+            <button class="btn" onclick="heartSnow()">♥ Сердечки</button>
+            <button class="btn" onclick="showSecret()">💌 Секрет</button>
+        </div>
+
+        <div id="secretMessage" class="secret-message">
+            Мам, я знаю, что часто косячу и пропадаю. Но ты у меня одна, и я тебя очень люблю. Ты - мой самый родной человек. ♥
+        </div>
+    </div>
+
+    <script>
+        const bg = document.getElementById('bgParticles');
+        const heartSymbols = ['♥', '❤', '💖', '💘', '💕', '💗', '❣'];
+        const starSymbols = ['✦', '✧', '✨', '🌟'];
+
+        for (let i = 0; i < 70; i++) {
+            const span = document.createElement('span');
+            const isHeart = Math.random() > 0.5;
+            span.innerText = isHeart
+                ? heartSymbols[Math.floor(Math.random() * heartSymbols.length)]
+                : starSymbols[Math.floor(Math.random() * starSymbols.length)];
+            span.style.left = Math.random() * 100 + '%';
+            span.style.animationDuration = (8 + Math.random() * 14) + 's';
+            span.style.animationDelay = Math.random() * 12 + 's';
+            span.style.fontSize = (10 + Math.random() * 28) + 'px';
+            span.style.color = isHeart
+                ? `rgba(255, ${140 + Math.random() * 80}, ${60 + Math.random() * 80}, ${0.15 + Math.random() * 0.35})`
+                : `rgba(255, 215, 130, ${0.1 + Math.random() * 0.35})`;
+            bg.appendChild(span);
+        }
+
+        function openEnvelope() {
+            const env = document.getElementById('envelope');
+            env.classList.add('open');
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+            setTimeout(() => {
+                document.getElementById('envelopeScreen').classList.add('hidden');
+                const main = document.getElementById('mainContent');
+                main.classList.add('show');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                setTimeout(type, 900);
+            }, 650);
+        }
+
+        const lines = [
+    "Мам, привет.",
+    "Я знаю, что мы давно не виделись, и что я часто косячу и пропадаю. Прости меня за это.",
+    "Ты звонила и сказала, что соскучилась. Знаешь, я тоже. Очень.",
+    "Вот и Новый год на носу. Время чудес, тепла и важных слов.",
+    "Я хочу, чтобы ты знала: ты - самый родной и близкий человек в моей жизни.",
+    "Ты заслуживаешь, чтобы я был рядом чаще. И я обещаю, что буду стараться.",
+    "Спасибо тебе за всё. Я тебя очень люблю. С Новым годом, мам."
+];
+
+        const typingText = document.getElementById('typingText');
+        let lineIndex = 0;
+        let charIndex = 0;
+        let currentText = "";
+
+        function type() {
+            if (lineIndex < lines.length) {
+                const line = lines[lineIndex];
+                if (charIndex < line.length) {
+                    currentText += line.charAt(charIndex);
+                    charIndex++;
+                    typingText.innerHTML = currentText + '<span class="cursor"></span>';
+                    setTimeout(type, 32);
+                } else {
+                    currentText += "<br><br>";
+                    lineIndex++;
+                    charIndex = 0;
+                    typingText.innerHTML = currentText + '<span class="cursor"></span>';
+                    setTimeout(type, 400);
+                }
+            } else {
+                typingText.innerHTML = currentText + '<span class="cursor"></span>';
+                document.getElementById('buttonsBlock').classList.add('show');
+            }
+        }
+
+        function heartSnow() {
+            const total = 100;
+            for (let i = 0; i < total; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                const isHeart = Math.random() > 0.4;
+                p.innerText = isHeart
+                    ? heartSymbols[Math.floor(Math.random() * heartSymbols.length)]
+                    : starSymbols[Math.floor(Math.random() * starSymbols.length)];
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.top = '-8vh';
+                p.style.fontSize = (14 + Math.random() * 42) + 'px';
+                p.style.color = isHeart
+                    ? `hsl(${Math.random() * 30 + 340}, 100%, ${65 + Math.random() * 15}%)`
+                    : '#ffd700';
+                p.style.animationDuration = (1.6 + Math.random() * 2.8) + 's';
+                p.style.animationDelay = (Math.random() * 0.8) + 's';
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 5000);
+            }
+            if (navigator.vibrate) navigator.vibrate([150, 60, 150, 60, 150]);
+        }
+
+        function showSecret() {
+            const msg = document.getElementById('secretMessage');
+            msg.style.display = msg.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function checkAnswer() {
+            const answer = document.getElementById('userAnswer').value.trim();
+            const answerLower = answer.toLowerCase();
+            const reward = document.getElementById('rewardMessage');
+
+            if (answer.length < 1) {
+                reward.style.display = 'block';
+                reward.innerHTML = 'Напиши хотя бы одно слово, мам ♥';
+                return;
+            }
+
+            reward.style.display = 'block';
+
+            let variant = "third";
+            if (answerLower.includes('да') || answerLower.includes('люблю') || answerLower.includes('конечно') || answerLower.includes('ага') || answerLower.includes('угу')) {
+                variant = "yes";
+            } else if (answerLower.includes('нет') || answerLower.includes('не люблю') || answerLower.includes('сомневаюсь') || answerLower.includes('вряд ли')) {
+                variant = "no";
+            }
+
+            console.log("Ответ мамы, вариант:", variant, "| Текст:", answer);
+
+            const codeYes = "СОЛНЦЕ";
+            const codeNo = "ТУЧА";
+            const codeThird = "ВЕТЕР";
+
+            let codeWord = "";
+            let rewardText = "";
+
+            if (variant === "yes") {
+                codeWord = codeYes;
+                rewardText = `Ты ответила: «${answer}»<br><br>Спасибо, мам. Я очень ценю это. Я не подведу. ♥`;
+            } else if (variant === "no") {
+                codeWord = codeNo;
+                rewardText = `Ты ответила: «${answer}»<br><br>Я понимаю, почему ты так думаешь. Но я всё равно буду стараться. И докажу, что ты ошибаешься. ♥`;
+            } else {
+                codeWord = codeThird;
+                rewardText = `Ты ответила: «${answer}»<br><br>Спасибо за честность, мам. Я слышу тебя и не собираюсь сдаваться. ♥`;
+            }
+
+            reward.innerHTML = rewardText + `<br><br><span style="color:#ffb347; font-size:14px; font-style:normal;">💌 Отправь мне в СМС слово: <b>${codeWord}</b></span>`;
+
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+    </script>
+</body>
+</html>
